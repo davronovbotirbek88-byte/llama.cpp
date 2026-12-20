@@ -42,13 +42,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var messagesRv: RecyclerView
     private lateinit var userInputEt: EditText
     private lateinit var userActionFab: FloatingActionButton
-
     private lateinit var openFileButton: Button
     private lateinit var saveFileButton: Button
 
     private lateinit var engine: InferenceEngine
     private var generationJob: Job? = null
-
     private var isModelReady = false
 
     private var currentDocumentText = ""
@@ -64,7 +62,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
@@ -76,7 +73,6 @@ class MainActivity : AppCompatActivity() {
         messagesRv = findViewById(R.id.messages)
         userInputEt = findViewById(R.id.user_input)
         userActionFab = findViewById(R.id.fab)
-
         openFileButton = findViewById(R.id.open_file)
         saveFileButton = findViewById(R.id.save_file)
 
@@ -124,11 +120,8 @@ class MainActivity : AppCompatActivity() {
     // MODEL INITIALIZATION
 
     private fun initializeEngineAndLoadModel() {
-
         lifecycleScope.launch(Dispatchers.IO) {
-
             try {
-
                 engine = AiChat.getInferenceEngine(applicationContext)
 
                 val savedPath = preferences.getString(
@@ -143,7 +136,6 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (modelFile == null) {
-
                     val existingModels = ensureModelsDirectory()
                         .listFiles()
                         ?.filter {
@@ -168,7 +160,6 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (modelFile != null) {
-
                     withContext(Dispatchers.Main) {
                         userInputEt.hint = "Model yuklanmoqda..."
                         ggufTv.text = "Saved model loading..."
@@ -183,16 +174,13 @@ class MainActivity : AppCompatActivity() {
 
                     withContext(Dispatchers.Main) {
                         setModelReady(modelFile!!)
-
                         Toast.makeText(
                             this@MainActivity,
                             "Model avtomatik yuklandi!",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
-
                 } else {
-
                     withContext(Dispatchers.Main) {
                         showModelSelection()
                     }
@@ -202,12 +190,10 @@ class MainActivity : AppCompatActivity() {
                 throw e
 
             } catch (e: Exception) {
-
                 Log.e(TAG, "Engine initialization failed", e)
 
                 withContext(Dispatchers.Main) {
                     showModelSelection()
-
                     Toast.makeText(
                         this@MainActivity,
                         "Model yuklashda xato: ${e.message}",
@@ -219,58 +205,47 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setModelReady(modelFile: File) {
-
         isModelReady = true
-
         ggufTv.text = "Loaded model: ${modelFile.name}"
-
         userInputEt.hint = "Xabar yozing..."
         userInputEt.isEnabled = true
 
         userActionFab.setImageResource(
             R.drawable.outline_send_24
         )
-
         userActionFab.isEnabled = true
     }
 
     private fun showModelSelection() {
-
         isModelReady = false
-
         userInputEt.isEnabled = false
         userInputEt.hint = "Avval GGUF modelni tanlang"
 
         userActionFab.setImageResource(
             R.drawable.outline_folder_open_24
         )
-
         userActionFab.isEnabled = true
     }
+
+    // SELECT GGUF MODEL
 
     private val getContent = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-
         Log.i(TAG, "Selected model: $uri")
-
         uri?.let {
             handleSelectedModel(it)
         }
     }
 
     private fun handleSelectedModel(uri: Uri) {
-
         userActionFab.isEnabled = false
         userInputEt.isEnabled = false
         userInputEt.hint = "Parsing GGUF..."
-
         ggufTv.text = "Reading selected model..."
 
         lifecycleScope.launch(Dispatchers.IO) {
-
             try {
-
                 val metadata = contentResolver
                     .openInputStream(uri)
                     ?.use {
@@ -311,9 +286,7 @@ class MainActivity : AppCompatActivity() {
                     .apply()
 
                 withContext(Dispatchers.Main) {
-
                     setModelReady(modelFile)
-
                     Toast.makeText(
                         this@MainActivity,
                         "Model muvaffaqiyatli yuklandi!",
@@ -325,13 +298,10 @@ class MainActivity : AppCompatActivity() {
                 throw e
 
             } catch (e: Exception) {
-
                 Log.e(TAG, "Model loading failed", e)
 
                 withContext(Dispatchers.Main) {
-
                     showModelSelection()
-
                     Toast.makeText(
                         this@MainActivity,
                         "Model xatosi: ${e.message}",
@@ -371,7 +341,6 @@ class MainActivity : AppCompatActivity() {
 
         if (!temporaryFile.renameTo(file)) {
             temporaryFile.delete()
-
             throw IllegalStateException(
                 "Cannot save model file"
             )
@@ -380,27 +349,24 @@ class MainActivity : AppCompatActivity() {
         file
     }
 
-    // TXT FILE OPENING
+    // OPEN TXT FILE
 
     private val openTextFile = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-
         if (uri != null) {
             readTextFile(uri)
         }
     }
 
+    // SAVE TXT FILE
+
     private val saveTextFile = registerForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
-
         if (uri != null) {
-
             lifecycleScope.launch(Dispatchers.IO) {
-
                 try {
-
                     contentResolver.openOutputStream(uri)?.use {
                         it.write(
                             currentDocumentText.toByteArray(
@@ -420,7 +386,6 @@ class MainActivity : AppCompatActivity() {
                     }
 
                 } catch (e: Exception) {
-
                     Log.e(TAG, "TXT save failed", e)
 
                     withContext(Dispatchers.Main) {
@@ -436,11 +401,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun readTextFile(uri: Uri) {
-
         lifecycleScope.launch(Dispatchers.IO) {
-
             try {
-
                 val text = contentResolver
                     .openInputStream(uri)
                     ?.use {
@@ -456,15 +418,12 @@ class MainActivity : AppCompatActivity() {
                     ?: "edited_document.txt"
 
                 withContext(Dispatchers.Main) {
-
                     currentDocumentText = text
                     currentDocumentName = fileName
-
                     showTextEditor()
                 }
 
             } catch (e: Exception) {
-
                 Log.e(TAG, "TXT read failed", e)
 
                 withContext(Dispatchers.Main) {
@@ -478,17 +437,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // TXT TEXT EDITOR
+    // TXT EDITOR
 
     private fun showTextEditor() {
-
         val editor = EditText(this).apply {
-
             setText(currentDocumentText)
-
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF87909D.toInt())
-
             hint = "Fayl matni..."
             textSize = 15f
 
@@ -499,7 +454,6 @@ class MainActivity : AppCompatActivity() {
 
             minLines = 12
             maxLines = 20
-
             setPadding(24, 20, 24, 20)
             setBackgroundColor(0xFF171C24.toInt())
         }
@@ -512,7 +466,6 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
-
             dialog.window?.setBackgroundDrawableResource(
                 android.R.color.background_dark
             )
@@ -525,12 +478,10 @@ class MainActivity : AppCompatActivity() {
 
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 ?.setOnClickListener {
-
                     currentDocumentText =
                         editor.text.toString()
 
                     saveTextFile.launch(currentDocumentName)
-
                     dialog.dismiss()
                 }
         }
@@ -541,17 +492,14 @@ class MainActivity : AppCompatActivity() {
     // AI CHAT
 
     private fun handleUserInput() {
-
         val userMsg = userInputEt.text.toString()
 
         if (userMsg.isEmpty()) {
-
             Toast.makeText(
                 this,
                 "Xabar yozing!",
                 Toast.LENGTH_SHORT
             ).show()
-
             return
         }
 
@@ -581,32 +529,23 @@ class MainActivity : AppCompatActivity() {
         saveMessages()
 
         generationJob = lifecycleScope.launch(Dispatchers.Default) {
-
             engine.sendUserPrompt(userMsg)
                 .onCompletion {
-
                     withContext(Dispatchers.Main) {
-
                         saveMessages()
-
                         userInputEt.isEnabled = isModelReady
                         userActionFab.isEnabled = true
-
                         messageAdapter.notifyDataSetChanged()
                     }
-
                 }
                 .collect { token ->
-
                     withContext(Dispatchers.Main) {
-
                         val messageCount = messages.size
 
                         if (
                             messageCount > 0 &&
                             !messages[messageCount - 1].isUser
                         ) {
-
                             val updatedMessage =
                                 messages.removeAt(messageCount - 1)
                                     .copy(
@@ -626,22 +565,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // CHAT HISTORY
+    // SAVE CHAT HISTORY
 
     private fun saveMessages() {
-
         try {
-
             val jsonArray = JSONArray()
 
             messages.forEach { message ->
-
                 val jsonObject = JSONObject()
-
                 jsonObject.put("id", message.id)
                 jsonObject.put("content", message.content)
                 jsonObject.put("isUser", message.isUser)
-
                 jsonArray.put(jsonObject)
             }
 
@@ -653,26 +587,23 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
         } catch (e: Exception) {
-
             Log.e(TAG, "Could not save messages", e)
         }
     }
 
+    // RESTORE CHAT HISTORY
+
     private fun restoreMessages() {
-
         try {
-
             val savedMessages = preferences.getString(
                 KEY_MESSAGES,
                 null
             ) ?: return
 
             val jsonArray = JSONArray(savedMessages)
-
             messages.clear()
 
             for (i in 0 until jsonArray.length()) {
-
                 val item = jsonArray.getJSONObject(i)
 
                 messages.add(
@@ -690,7 +621,6 @@ class MainActivity : AppCompatActivity() {
             )
 
         } catch (e: Exception) {
-
             Log.e(TAG, "Could not restore messages", e)
             messages.clear()
         }
@@ -699,12 +629,7 @@ class MainActivity : AppCompatActivity() {
     // MODEL DIRECTORY
 
     private fun ensureModelsDirectory(): File {
-
-        return File(
-            filesDir,
-            DIRECTORY_MODELS
-        ).also {
-
+        return File(filesDir, DIRECTORY_MODELS).also {
             if (it.exists() && !it.isDirectory) {
                 it.delete()
             }
@@ -721,16 +646,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-
         if (::engine.isInitialized) {
             engine.destroy()
         }
-
         super.onDestroy()
     }
 
-    companion object {
+    // ALL CONSTANTS
 
+    companion object {
         private val TAG =
             MainActivity::class.java.simpleName
 
@@ -741,4 +665,4 @@ class MainActivity : AppCompatActivity() {
             "ai_assistant_preferences"
 
         private const val KEY_MODEL_PATH =
-          
+            "saved_model_path
