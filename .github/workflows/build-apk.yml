@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Kodni yuklab olish
         uses: actions/checkout@v4
@@ -13,16 +14,14 @@ jobs:
       - name: Java 17 o'rnatish
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
-      - name: Android litsenziyalarini yozish
-        run: |
-          mkdir -p "$ANDROID_HOME/licenses"
-          printf "24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$ANDROID_HOME/licenses/android-sdk-license"
-          printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
-          printf "d975f751698a77b662f1254ddbeed3901e976f5a\n" > "$ANDROID_HOME/licenses/intel-android-extra-license"
-          printf "e9acab5b5fbb560cd72aa828294c6772258f088f\n" > "$ANDROID_HOME/licenses/android-googletv-license"
+      - name: Android SDK sozlash
+        uses: android-actions/setup-android@v3
+
+      - name: CMake 3.31.6 o'rnatish
+        run: sdkmanager "cmake;3.31.6"
 
       - name: Android NDK va APK yig'ish
         working-directory: examples/llama.android
@@ -35,3 +34,4 @@ jobs:
         with:
           name: llama-android-apk
           path: examples/llama.android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
