@@ -1,77 +1,103 @@
+
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
+    android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_width="match_parent">
+    android:background="#101114">
 
     <LinearLayout
-        android:fitsSystemWindows="true"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:layout_marginEnd="4dp"
+        android:fitsSystemWindows="true"
+        android:background="#101114"
         tools:context=".MainActivity">
 
         <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fadeScrollbars="false">
+            android:layout_height="72dp"
+            android:fadeScrollbars="false"
+            android:paddingHorizontal="8dp">
 
             <TextView
                 android:id="@+id/gguf"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:text="Selected GGUF model's metadata will show here."
-                style="@style/TextAppearance.MaterialComponents.Body2" />
+                android:padding="12dp"
+                android:text="AI model is not loaded"
+                android:textColor="#92949E"
+                android:textSize="12sp" />
 
         </ScrollView>
 
-        <com.google.android.material.divider.MaterialDivider
+        <View
             android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:layout_marginHorizontal="16dp" />
+            android:layout_height="1dp"
+            android:background="#292B31" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/messages"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="4"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:fadeScrollbars="false"
             android:scrollbars="vertical"
             app:reverseLayout="true"
-            tools:listitem="@layout/item_message_assistant"/>
+            tools:listitem="@layout/item_message_assistant" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="4dp">
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:background="#101114">
 
             <EditText
                 android:id="@+id/user_input"
-                android:enabled="false"
                 android:layout_width="0dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_height="match_parent"
-                android:padding="8dp"
-                style="@style/TextAppearance.MaterialComponents.Body2"
-                android:hint="Please first pick a GGUF model file to import." />
+                android:minHeight="52dp"
+                android:maxHeight="120dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:background="@drawable/bg_chat_input"
+                android:enabled="false"
+                android:hint="Avval GGUF modelni tanlang..."
+                android:textColor="#FFFFFF"
+                android:textColorHint="#92949E"
+                android:textSize="15sp"
+                android:gravity="center_vertical"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="4" />
 
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/fab"
-                android:enabled="true"
-                style="@style/Widget.Material3.FloatingActionButton.Primary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_margin="12dp"
-                android:src="@drawable/outline_folder_open_24" />
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="4dp"
+                android:src="@drawable/outline_folder_open_24"
+                android:contentDescription="Model tanlash yoki xabar yuborish"
+                app:backgroundTint="#D9D9E3"
+                app:tint="#17181C"
+                app:elevation="2dp" />
 
         </LinearLayout>
 
     </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
