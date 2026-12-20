@@ -19,17 +19,22 @@ jobs:
 
       - name: Android SDK sozlash
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
+
+      - name: Android SDK litsenziyalarini qabul qilish
+        run: yes | sdkmanager --licenses
 
       - name: CMake 3.31.6 o'rnatish
         run: sdkmanager "cmake;3.31.6"
 
-      - name: Android NDK va APK yig'ish
+      - name: Android APK yig'ish
         working-directory: examples/llama.android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Tayyor APK ni saqlash
+      - name: APK ni saqlash
         uses: actions/upload-artifact@v4
         with:
           name: llama-android-apk
