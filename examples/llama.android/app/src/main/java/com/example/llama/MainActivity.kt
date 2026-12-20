@@ -102,14 +102,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Open TXT file
         openFileButton.setOnClickListener {
             openTextFile.launch(
                 arrayOf("text/plain", "text/*")
             )
         }
 
-        // Save edited TXT file
         saveFileButton.setOnClickListener {
             if (currentDocumentText.isEmpty()) {
                 Toast.makeText(
@@ -123,9 +121,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================
     // MODEL INITIALIZATION
-    // =========================
 
     private fun initializeEngineAndLoadModel() {
 
@@ -152,7 +148,10 @@ class MainActivity : AppCompatActivity() {
                         .listFiles()
                         ?.filter {
                             it.isFile &&
-                            it.extension.equals("gguf", ignoreCase = true)
+                                it.extension.equals(
+                                    "gguf",
+                                    ignoreCase = true
+                                )
                         }
                         ?: emptyList()
 
@@ -171,19 +170,23 @@ class MainActivity : AppCompatActivity() {
                 if (modelFile != null) {
 
                     withContext(Dispatchers.Main) {
-                        userInputEt.hint = "Saved model loading..."
-                        ggufTv.text = "Loading saved model..."
+                        userInputEt.hint = "Model yuklanmoqda..."
+                        ggufTv.text = "Saved model loading..."
                     }
 
-                    Log.i(TAG, "Loading saved model: ${modelFile.absolutePath}")
+                    Log.i(
+                        TAG,
+                        "Loading saved model: ${modelFile.absolutePath}"
+                    )
 
                     engine.loadModel(modelFile.absolutePath)
 
                     withContext(Dispatchers.Main) {
                         setModelReady(modelFile!!)
+
                         Toast.makeText(
                             this@MainActivity,
-                            "Model automatically loaded!",
+                            "Model avtomatik yuklandi!",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -207,7 +210,7 @@ class MainActivity : AppCompatActivity() {
 
                     Toast.makeText(
                         this@MainActivity,
-                        "Model loading failed: ${e.message}",
+                        "Model yuklashda xato: ${e.message}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -248,7 +251,9 @@ class MainActivity : AppCompatActivity() {
     private val getContent = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
+
         Log.i(TAG, "Selected model: $uri")
+
         uri?.let {
             handleSelectedModel(it)
         }
@@ -306,11 +311,12 @@ class MainActivity : AppCompatActivity() {
                     .apply()
 
                 withContext(Dispatchers.Main) {
+
                     setModelReady(modelFile)
 
                     Toast.makeText(
                         this@MainActivity,
-                        "Model loaded successfully!",
+                        "Model muvaffaqiyatli yuklandi!",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -323,11 +329,12 @@ class MainActivity : AppCompatActivity() {
                 Log.e(TAG, "Model loading failed", e)
 
                 withContext(Dispatchers.Main) {
+
                     showModelSelection()
 
                     Toast.makeText(
                         this@MainActivity,
-                        "Model error: ${e.message}",
+                        "Model xatosi: ${e.message}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -347,7 +354,10 @@ class MainActivity : AppCompatActivity() {
             return@withContext file
         }
 
-        val temporaryFile = File(directory, "$modelName.part")
+        val temporaryFile = File(
+            directory,
+            "$modelName.part"
+        )
 
         temporaryFile.delete()
 
@@ -361,6 +371,7 @@ class MainActivity : AppCompatActivity() {
 
         if (!temporaryFile.renameTo(file)) {
             temporaryFile.delete()
+
             throw IllegalStateException(
                 "Cannot save model file"
             )
@@ -369,9 +380,7 @@ class MainActivity : AppCompatActivity() {
         file
     }
 
-    // =========================
     // TXT FILE OPENING
-    // =========================
 
     private val openTextFile = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -469,9 +478,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================
     // TXT TEXT EDITOR
-    // =========================
 
     private fun showTextEditor() {
 
@@ -487,8 +494,8 @@ class MainActivity : AppCompatActivity() {
 
             inputType =
                 InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                    InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                    InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
 
             minLines = 12
             maxLines = 20
@@ -531,20 +538,20 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    // =========================
     // AI CHAT
-    // =========================
 
     private fun handleUserInput() {
 
         val userMsg = userInputEt.text.toString()
 
         if (userMsg.isEmpty()) {
+
             Toast.makeText(
                 this,
-                "Input message is empty!",
+                "Xabar yozing!",
                 Toast.LENGTH_SHORT
             ).show()
+
             return
         }
 
@@ -619,9 +626,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================
     // CHAT HISTORY
-    // =========================
 
     private fun saveMessages() {
 
@@ -648,6 +653,7 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
         } catch (e: Exception) {
+
             Log.e(TAG, "Could not save messages", e)
         }
     }
@@ -678,7 +684,10 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            Log.i(TAG, "Restored ${messages.size} messages")
+            Log.i(
+                TAG,
+                "Restored ${messages.size} messages"
+            )
 
         } catch (e: Exception) {
 
@@ -687,13 +696,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================
     // MODEL DIRECTORY
-    // =========================
 
     private fun ensureModelsDirectory(): File {
 
-        return File(filesDir, DIRECTORY_MODELS).also {
+        return File(
+            filesDir,
+            DIRECTORY_MODELS
+        ).also {
 
             if (it.exists() && !it.isDirectory) {
                 it.delete()
@@ -721,7 +731,14 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
 
-        private val TAG = MainActivity::class.java.simpleName
+        private val TAG =
+            MainActivity::class.java.simpleName
 
         private const val DIRECTORY_MODELS = "models"
-        private const val FILE_EXTENSION_GGUF = ".
+        private const val FILE_EXTENSION_GGUF = ".gguf"
+
+        private const val PREFS_NAME =
+            "ai_assistant_preferences"
+
+        private const val KEY_MODEL_PATH =
+          
