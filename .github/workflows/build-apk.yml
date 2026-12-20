@@ -3,6 +3,9 @@ name: Build Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,22 +20,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK sozlash
-        uses: android-actions/setup-android@v3
+      - name: Android SDK va CMake o'rnatish
+        uses: android-actions/setup-android@v4
         with:
-          accept-android-sdk-licenses: false
+          packages: platform-tools cmake;3.31.6
 
-      - name: Android SDK litsenziyalarini qabul qilish
-        run: yes | sdkmanager --licenses
-
-      - name: CMake 3.31.6 o'rnatish
-        run: sdkmanager "cmake;3.31.6"
+      - name: Android NDK o'rnatish
+        run: sdkmanager "ndk;29.0.13113456"
 
       - name: Android APK yig'ish
         working-directory: examples/llama.android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: APK ni saqlash
         uses: actions/upload-artifact@v4
