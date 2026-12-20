@@ -42,10 +42,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var messagesRv: RecyclerView
     private lateinit var userInputEt: EditText
     private lateinit var userActionFab: FloatingActionButton
+
     private lateinit var openFileButton: Button
     private lateinit var saveFileButton: Button
 
     private lateinit var engine: InferenceEngine
+
     private var generationJob: Job? = null
     private var isModelReady = false
 
@@ -62,17 +64,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
         onBackPressedDispatcher.addCallback {
-            Log.w(TAG, "Ignore back press for simplicity")
+            Log.w(TAG, "Back pressed")
         }
 
         ggufTv = findViewById(R.id.gguf)
         messagesRv = findViewById(R.id.messages)
         userInputEt = findViewById(R.id.user_input)
         userActionFab = findViewById(R.id.fab)
+
         openFileButton = findViewById(R.id.open_file)
         saveFileButton = findViewById(R.id.save_file)
 
@@ -117,35 +121,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // =========================
     // MODEL INITIALIZATION
+    // =========================
 
     private fun initializeEngineAndLoadModel() {
+
         lifecycleScope.launch(Dispatchers.IO) {
+
             try {
-                engine = AiChat.getInferenceEngine(applicationContext)
+                engine =
+                    AiChat.getInferenceEngine(applicationContext)
 
                 val savedPath = preferences.getString(
                     KEY_MODEL_PATH,
                     null
                 )
 
-                var modelFile = savedPath?.let {
-                    File(it).takeIf { file ->
-                        file.exists() && file.isFile
+                var modelFile = savedPath?.let { path ->
+                    File(path).takeIf {
+                        it.exists() && it.isFile
                     }
                 }
 
                 if (modelFile == null) {
-                    val existingModels = ensureModelsDirectory()
-                        .listFiles()
-                        ?.filter {
-                            it.isFile &&
+
+                    val existingModels =
+                        ensureModelsDirectory()
+                            .listFiles()
+                            ?.filter {
+                                it.isFile &&
                                 it.extension.equals(
                                     "gguf",
                                     ignoreCase = true
                                 )
-                        }
-                        ?: emptyList()
+                            }
+                            ?: emptyList()
 
                     if (existingModels.size == 1) {
                         modelFile = existingModels.first()
@@ -160,27 +171,33 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 if (modelFile != null) {
+
+                    val selectedFile = modelFile
+
                     withContext(Dispatchers.Main) {
-                        userInputEt.hint = "Model yuklanmoqda..."
-                        ggufTv.text = "Saved model loading..."
+                        userInputEt.hint =
+                            "Model yuklanmoqda..."
+
+                        ggufTv.text =
+                            "Saved model loading..."
                     }
 
-                    Log.i(
-                        TAG,
-                        "Loading saved model: ${modelFile.absolutePath}"
+                    engine.loadModel(
+                        selectedFile.absolutePath
                     )
 
-                    engine.loadModel(modelFile.absolutePath)
-
                     withContext(Dispatchers.Main) {
-                        setModelReady(modelFile!!)
+                        setModelReady(selectedFile)
+
                         Toast.makeText(
                             this@MainActivity,
                             "Model avtomatik yuklandi!",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
+
                 } else {
+
                     withContext(Dispatchers.Main) {
                         showModelSelection()
                     }
@@ -190,13 +207,15 @@ class MainActivity : AppCompatActivity() {
                 throw e
 
             } catch (e: Exception) {
+
                 Log.e(TAG, "Engine initialization failed", e)
 
                 withContext(Dispatchers.Main) {
                     showModelSelection()
+
                     Toast.makeText(
                         this@MainActivity,
-                        "Model yuklashda xato: ${e.message}",
+                        "Model xatosi: ${e.message}",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -205,47 +224,63 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setModelReady(modelFile: File) {
+
         isModelReady = true
+
         ggufTv.text = "Loaded model: ${modelFile.name}"
+
         userInputEt.hint = "Xabar yozing..."
         userInputEt.isEnabled = true
 
         userActionFab.setImageResource(
             R.drawable.outline_send_24
         )
+
         userActionFab.isEnabled = true
     }
 
     private fun showModelSelection() {
+
         isModelReady = false
+
         userInputEt.isEnabled = false
         userInputEt.hint = "Avval GGUF modelni tanlang"
 
         userActionFab.setImageResource(
             R.drawable.outline_folder_open_24
         )
+
         userActionFab.isEnabled = true
     }
 
-    // SELECT GGUF MODEL
+    // =========================
+    // MODEL FILE PICKER
+    // =========================
 
-    private val getContent = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        Log.i(TAG, "Selected model: $uri")
-        uri?.let {
-            handleSelectedModel(it)
+    private val getContent =
+        registerForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+
+            Log.i(TAG, "Selected model: $uri")
+
+            uri?.let {
+                handleSelectedModel(it)
+            }
         }
-    }
 
     private fun handleSelectedModel(uri: Uri) {
+
         userActionFab.isEnabled = false
         userInputEt.isEnabled = false
-        userInputEt.hint = "Parsing GGUF..."
+        userInputEt.hint = "GGUF o‘qilmoqda..."
+
         ggufTv.text = "Reading selected model..."
 
         lifecycleScope.launch(Dispatchers.IO) {
+
             try {
+
                 val metadata = contentResolver
                     .openInputStream(uri)
                     ?.use {
@@ -253,7 +288,7 @@ class MainActivity : AppCompatActivity() {
                             .readStructuredMetadata(it)
                     }
                     ?: throw IllegalStateException(
-                        "Cannot read selected model"
+                        "Modelni o‘qib bo‘lmadi"
                     )
 
                 withContext(Dispatchers.Main) {
@@ -269,11 +304,11 @@ class MainActivity : AppCompatActivity() {
                         ensureModelFile(modelName, it)
                     }
                     ?: throw IllegalStateException(
-                        "Cannot copy model file"
+                        "Model faylini nusxalab bo‘lmadi"
                     )
 
                 withContext(Dispatchers.Main) {
-                    userInputEt.hint = "Loading model..."
+                    userInputEt.hint = "Model yuklanmoqda..."
                 }
 
                 engine.loadModel(modelFile.absolutePath)
@@ -286,7 +321,9 @@ class MainActivity : AppCompatActivity() {
                     .apply()
 
                 withContext(Dispatchers.Main) {
+
                     setModelReady(modelFile)
+
                     Toast.makeText(
                         this@MainActivity,
                         "Model muvaffaqiyatli yuklandi!",
@@ -298,10 +335,13 @@ class MainActivity : AppCompatActivity() {
                 throw e
 
             } catch (e: Exception) {
+
                 Log.e(TAG, "Model loading failed", e)
 
                 withContext(Dispatchers.Main) {
+
                     showModelSelection()
+
                     Toast.makeText(
                         this@MainActivity,
                         "Model xatosi: ${e.message}",
@@ -324,10 +364,8 @@ class MainActivity : AppCompatActivity() {
             return@withContext file
         }
 
-        val temporaryFile = File(
-            directory,
-            "$modelName.part"
-        )
+        val temporaryFile =
+            File(directory, "$modelName.part")
 
         temporaryFile.delete()
 
@@ -341,92 +379,126 @@ class MainActivity : AppCompatActivity() {
 
         if (!temporaryFile.renameTo(file)) {
             temporaryFile.delete()
+
             throw IllegalStateException(
-                "Cannot save model file"
+                "Model faylini saqlab bo‘lmadi"
             )
         }
 
         file
     }
 
+    // =========================
     // OPEN TXT FILE
+    // =========================
 
-    private val openTextFile = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            readTextFile(uri)
+    private val openTextFile =
+        registerForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+
+            if (uri != null) {
+                readTextFile(uri)
+            }
         }
-    }
 
+    // =========================
     // SAVE TXT FILE
+    // =========================
 
-    private val saveTextFile = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    contentResolver.openOutputStream(uri)?.use {
-                        it.write(
-                            currentDocumentText.toByteArray(
-                                Charsets.UTF_8
+    private val saveTextFile =
+        registerForActivityResult(
+            ActivityResultContracts.CreateDocument(
+                "text/plain"
+            )
+        ) { uri ->
+
+            if (uri != null) {
+
+                lifecycleScope.launch(Dispatchers.IO) {
+
+                    try {
+
+                        contentResolver
+                            .openOutputStream(uri)
+                            ?.use { output ->
+                                output.write(
+                                    currentDocumentText.toByteArray(
+                                        Charsets.UTF_8
+                                    )
+                                )
+                            }
+                            ?: throw IllegalStateException(
+                                "Faylni saqlab bo‘lmadi"
                             )
-                        )
-                    } ?: throw IllegalStateException(
-                        "Cannot save file"
-                    )
 
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "TXT fayl saqlandi!",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                        withContext(Dispatchers.Main) {
 
-                } catch (e: Exception) {
-                    Log.e(TAG, "TXT save failed", e)
+                            Toast.makeText(
+                                this@MainActivity,
+                                "TXT fayl saqlandi!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
 
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Saqlashda xato: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    } catch (e: Exception) {
+
+                        Log.e(TAG, "TXT save failed", e)
+
+                        withContext(Dispatchers.Main) {
+
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Saqlash xatosi: ${e.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
             }
         }
-    }
+
+    // =========================
+    // READ TXT FILE
+    // =========================
 
     private fun readTextFile(uri: Uri) {
+
         lifecycleScope.launch(Dispatchers.IO) {
+
             try {
+
                 val text = contentResolver
                     .openInputStream(uri)
                     ?.use {
-                        it.bufferedReader(Charsets.UTF_8).readText()
+                        it.bufferedReader(
+                            Charsets.UTF_8
+                        ).readText()
                     }
                     ?: throw IllegalStateException(
-                        "Cannot read file"
+                        "Faylni o‘qib bo‘lmadi"
                     )
 
                 val fileName = uri.lastPathSegment
                     ?.substringAfterLast('/')
                     ?.substringAfterLast(':')
+                    ?.takeIf { it.endsWith(".txt", true) }
                     ?: "edited_document.txt"
 
                 withContext(Dispatchers.Main) {
+
                     currentDocumentText = text
                     currentDocumentName = fileName
+
                     showTextEditor()
                 }
 
             } catch (e: Exception) {
+
                 Log.e(TAG, "TXT read failed", e)
 
                 withContext(Dispatchers.Main) {
+
                     Toast.makeText(
                         this@MainActivity,
                         "Faylni o‘qishda xato: ${e.message}",
@@ -437,23 +509,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // =========================
     // TXT EDITOR
+    // =========================
 
     private fun showTextEditor() {
+
         val editor = EditText(this).apply {
+
             setText(currentDocumentText)
+
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF87909D.toInt())
+
             hint = "Fayl matni..."
             textSize = 15f
 
             inputType =
                 InputType.TYPE_CLASS_TEXT or
-                    InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                    InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
 
             minLines = 12
             maxLines = 20
+
             setPadding(24, 20, 24, 20)
             setBackgroundColor(0xFF171C24.toInt())
         }
@@ -466,44 +545,60 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
+
             dialog.window?.setBackgroundDrawableResource(
                 android.R.color.background_dark
             )
 
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                ?.setTextColor(0xFF80A9FF.toInt())
+            dialog.getButton(
+                AlertDialog.BUTTON_POSITIVE
+            )?.setTextColor(0xFF80A9FF.toInt())
 
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-                ?.setTextColor(0xFFB5BFCC.toInt())
+            dialog.getButton(
+                AlertDialog.BUTTON_NEGATIVE
+            )?.setTextColor(0xFFB5BFCC.toInt())
 
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                ?.setOnClickListener {
-                    currentDocumentText =
-                        editor.text.toString()
+            dialog.getButton(
+                AlertDialog.BUTTON_POSITIVE
+            )?.setOnClickListener {
 
-                    saveTextFile.launch(currentDocumentName)
-                    dialog.dismiss()
-                }
+                currentDocumentText =
+                    editor.text.toString()
+
+                saveTextFile.launch(
+                    currentDocumentName
+                )
+
+                dialog.dismiss()
+            }
         }
 
         dialog.show()
     }
 
+    // =========================
     // AI CHAT
+    // =========================
 
     private fun handleUserInput() {
-        val userMsg = userInputEt.text.toString()
+
+        val userMsg = userInputEt.text
+            .toString()
+            .trim()
 
         if (userMsg.isEmpty()) {
+
             Toast.makeText(
                 this,
                 "Xabar yozing!",
                 Toast.LENGTH_SHORT
             ).show()
+
             return
         }
 
         userInputEt.text = null
+
         userInputEt.isEnabled = false
         userActionFab.isEnabled = false
 
@@ -528,141 +623,90 @@ class MainActivity : AppCompatActivity() {
         messageAdapter.notifyDataSetChanged()
         saveMessages()
 
-        generationJob = lifecycleScope.launch(Dispatchers.Default) {
-            engine.sendUserPrompt(userMsg)
-                .onCompletion {
-                    withContext(Dispatchers.Main) {
-                        saveMessages()
-                        userInputEt.isEnabled = isModelReady
-                        userActionFab.isEnabled = true
-                        messageAdapter.notifyDataSetChanged()
-                    }
-                }
-                .collect { token ->
-                    withContext(Dispatchers.Main) {
-                        val messageCount = messages.size
+        generationJob =
+            lifecycleScope.launch(Dispatchers.Default) {
 
-                        if (
-                            messageCount > 0 &&
-                            !messages[messageCount - 1].isUser
-                        ) {
-                            val updatedMessage =
-                                messages.removeAt(messageCount - 1)
-                                    .copy(
-                                        content = lastAssistantMsg
-                                            .append(token)
-                                            .toString()
-                                    )
+                try {
 
-                            messages.add(updatedMessage)
+                    engine.sendUserPrompt(userMsg)
+                        .onCompletion {
 
-                            messageAdapter.notifyItemChanged(
-                                messages.size - 1
-                            )
+                            withContext(Dispatchers.Main) {
+
+                                saveMessages()
+
+                                userInputEt.isEnabled =
+                                    isModelReady
+
+                                userActionFab.isEnabled = true
+
+                                messageAdapter.notifyDataSetChanged()
+                            }
                         }
+                        .collect { token ->
+
+                            withContext(Dispatchers.Main) {
+
+                                val messageCount = messages.size
+
+                                if (
+                                    messageCount > 0 &&
+                                    !messages[messageCount - 1].isUser
+                                ) {
+
+                                    val updatedMessage =
+                                        messages
+                                            .removeAt(
+                                                messageCount - 1
+                                            )
+                                            .copy(
+                                                content =
+                                                    lastAssistantMsg
+                                                        .append(token)
+                                                        .toString()
+                                            )
+
+                                    messages.add(updatedMessage)
+
+                                    messageAdapter.notifyItemChanged(
+                                        messages.size - 1
+                                    )
+                                }
+                            }
+                        }
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+
+                    Log.e(TAG, "Generation failed", e)
+
+                    withContext(Dispatchers.Main) {
+
+                        Toast.makeText(
+                            this@MainActivity,
+                            "AI xatosi: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        userInputEt.isEnabled = isModelReady
+                        userActionFab.isEnabled = isModelReady
                     }
                 }
-        }
+            }
     }
 
+    // =========================
     // SAVE CHAT HISTORY
+    // =========================
 
     private fun saveMessages() {
+
         try {
+
             val jsonArray = JSONArray()
 
             messages.forEach { message ->
-                val jsonObject = JSONObject()
-                jsonObject.put("id", message.id)
-                jsonObject.put("content", message.content)
-                jsonObject.put("isUser", message.isUser)
-                jsonArray.put(jsonObject)
-            }
 
-            preferences.edit()
-                .putString(
-                    KEY_MESSAGES,
-                    jsonArray.toString()
-                )
-                .apply()
-
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not save messages", e)
-        }
-    }
-
-    // RESTORE CHAT HISTORY
-
-    private fun restoreMessages() {
-        try {
-            val savedMessages = preferences.getString(
-                KEY_MESSAGES,
-                null
-            ) ?: return
-
-            val jsonArray = JSONArray(savedMessages)
-            messages.clear()
-
-            for (i in 0 until jsonArray.length()) {
-                val item = jsonArray.getJSONObject(i)
-
-                messages.add(
-                    Message(
-                        id = item.getString("id"),
-                        content = item.getString("content"),
-                        isUser = item.getBoolean("isUser")
-                    )
-                )
-            }
-
-            Log.i(
-                TAG,
-                "Restored ${messages.size} messages"
-            )
-
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not restore messages", e)
-            messages.clear()
-        }
-    }
-
-    // MODEL DIRECTORY
-
-    private fun ensureModelsDirectory(): File {
-        return File(filesDir, DIRECTORY_MODELS).also {
-            if (it.exists() && !it.isDirectory) {
-                it.delete()
-            }
-
-            if (!it.exists()) {
-                it.mkdirs()
-            }
-        }
-    }
-
-    override fun onStop() {
-        generationJob?.cancel()
-        super.onStop()
-    }
-
-    override fun onDestroy() {
-        if (::engine.isInitialized) {
-            engine.destroy()
-        }
-        super.onDestroy()
-    }
-
-    // ALL CONSTANTS
-
-    companion object {
-        private val TAG =
-            MainActivity::class.java.simpleName
-
-        private const val DIRECTORY_MODELS = "models"
-        private const val FILE_EXTENSION_GGUF = ".gguf"
-
-        private const val PREFS_NAME =
-            "ai_assistant_preferences"
-
-        private const val KEY_MODEL_PATH =
-            "saved_model_path
+                val jsonObject
