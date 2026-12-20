@@ -17,7 +17,6 @@
         tools:context=".MainActivity">
 
         <!-- Header -->
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,19 +41,16 @@
                 android:text="Private • On-device AI"
                 android:textColor="#929BA8"
                 android:textSize="12sp" />
-
         </LinearLayout>
 
         <!-- Model information -->
-
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="76dp"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="8dp"
-            android:background="#171C24"
-            android:fadeScrollbars="false">
+            android:background="#171C24">
 
             <TextView
                 android:id="@+id/gguf"
@@ -64,10 +60,7 @@
                 android:text="Select your GGUF model to get started."
                 android:textColor="#B5BFCC"
                 android:textSize="12sp" />
-
         </ScrollView>
-
-        <!-- Divider -->
 
         <View
             android:layout_width="match_parent"
@@ -75,7 +68,6 @@
             android:background="#252B35" />
 
         <!-- Chat messages -->
-
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/messages"
             android:layout_width="match_parent"
@@ -84,21 +76,45 @@
             android:clipToPadding="false"
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
-            android:fadeScrollbars="false"
             android:overScrollMode="never"
             android:scrollbars="vertical"
             app:reverseLayout="true"
             tools:listitem="@layout/item_message_assistant" />
-
-        <!-- Bottom divider -->
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="#252B35" />
 
-        <!-- Message input -->
+        <!-- File buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="4dp">
 
+            <Button
+                android:id="@+id/open_file"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:text="📂 Fayl ochish"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/save_file"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="💾 Saqlash"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Message input -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -106,7 +122,7 @@
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:paddingTop="8dp"
+            android:paddingTop="4dp"
             android:paddingBottom="8dp"
             android:background="#0F1115">
 
@@ -123,7 +139,7 @@
                 android:paddingEnd="16dp"
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp"
-                android:hint="Xabar yozing..."
+                android:hint="Xabar yoki fayl matni..."
                 android:textColor="#FFFFFF"
                 android:textColorHint="#87909D"
                 android:textSize="15sp"
