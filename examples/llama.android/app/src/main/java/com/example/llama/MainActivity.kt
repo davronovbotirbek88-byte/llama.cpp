@@ -4,9 +4,13 @@ package com.example.llama
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.text.InputType
+import android.graphics.Color
+import android.app.AlertDialog
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.Button
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,10 +43,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var userInputEt: EditText
     private lateinit var userActionFab: FloatingActionButton
 
+    private lateinit var openFileButton: Button
+    private lateinit var saveFileButton: Button
+
     private lateinit var engine: InferenceEngine
     private var generationJob: Job? = null
 
     private var isModelReady = false
+
+    private var currentDocumentText = ""
+    private var currentDocumentName = "edited_document.txt"
 
     private val messages = mutableListOf<Message>()
     private val lastAssistantMsg = StringBuilder()
@@ -67,7 +77,9 @@ class MainActivity : AppCompatActivity() {
         userInputEt = findViewById(R.id.user_input)
         userActionFab = findViewById(R.id.fab)
 
-        // Restore previous conversations
+        openFileButton = findViewById(R.id.open_file)
+        saveFileButton = findViewById(R.id.save_file)
+
         restoreMessages()
 
         messagesRv.layoutManager =
@@ -80,7 +92,6 @@ class MainActivity : AppCompatActivity() {
         userInputEt.isEnabled = false
         userActionFab.isEnabled = false
 
-        // Initialize engine and automatically load saved model
         initializeEngineAndLoadModel()
 
         userActionFab.setOnClickListener {
@@ -90,7 +101,31 @@ class MainActivity : AppCompatActivity() {
                 getContent.launch(arrayOf("*/*"))
             }
         }
+
+        // Open TXT file
+        openFileButton.setOnClickListener {
+            openTextFile.launch(
+                arrayOf("text/plain", "text/*")
+            )
+        }
+
+        // Save edited TXT file
+        saveFileButton.setOnClickListener {
+            if (currentDocumentText.isEmpty()) {
+                Toast.makeText(
+                    this,
+                    "Avval TXT faylni oching!",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                showTextEditor()
+            }
+        }
     }
+
+    // =========================
+    // MODEL INITIALIZATION
+    // =========================
 
     private fun initializeEngineAndLoadModel() {
 
@@ -100,7 +135,6 @@ class MainActivity : AppCompatActivity() {
 
                 engine = AiChat.getInferenceEngine(applicationContext)
 
-                // First check previously saved model path
                 val savedPath = preferences.getString(
                     KEY_MODEL_PATH,
                     null
@@ -112,7 +146,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // If no saved path, look for one existing GGUF file
                 if (modelFile == null) {
 
                     val existingModels = ensureModelsDirectory()
@@ -215,7 +248,7 @@ class MainActivity : AppCompatActivity() {
     private val getContent = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        Log.i(TAG, "Selected file: $uri")
+        Log.i(TAG, "Selected model: $uri")
         uri?.let {
             handleSelectedModel(it)
         }
@@ -265,7 +298,6 @@ class MainActivity : AppCompatActivity() {
 
                 engine.loadModel(modelFile.absolutePath)
 
-                // Remember model location
                 preferences.edit()
                     .putString(
                         KEY_MODEL_PATH,
@@ -312,17 +344,10 @@ class MainActivity : AppCompatActivity() {
         val file = File(directory, modelName)
 
         if (file.exists() && file.length() > 0L) {
-            Log.i(TAG, "Model already exists: $modelName")
             return@withContext file
         }
 
         val temporaryFile = File(directory, "$modelName.part")
-
-        Log.i(TAG, "Copying model: $modelName")
-
-        withContext(Dispatchers.Main) {
-            userInputEt.hint = "Copying model..."
-        }
 
         temporaryFile.delete()
 
@@ -341,10 +366,174 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        Log.i(TAG, "Model copied successfully")
-
         file
     }
+
+    // =========================
+    // TXT FILE OPENING
+    // =========================
+
+    private val openTextFile = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+
+        if (uri != null) {
+            readTextFile(uri)
+        }
+    }
+
+    private val saveTextFile = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+
+        if (uri != null) {
+
+            lifecycleScope.launch(Dispatchers.IO) {
+
+                try {
+
+                    contentResolver.openOutputStream(uri)?.use {
+                        it.write(
+                            currentDocumentText.toByteArray(
+                                Charsets.UTF_8
+                            )
+                        )
+                    } ?: throw IllegalStateException(
+                        "Cannot save file"
+                    )
+
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "TXT fayl saqlandi!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+
+                } catch (e: Exception) {
+
+                    Log.e(TAG, "TXT save failed", e)
+
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Saqlashda xato: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun readTextFile(uri: Uri) {
+
+        lifecycleScope.launch(Dispatchers.IO) {
+
+            try {
+
+                val text = contentResolver
+                    .openInputStream(uri)
+                    ?.use {
+                        it.bufferedReader(Charsets.UTF_8).readText()
+                    }
+                    ?: throw IllegalStateException(
+                        "Cannot read file"
+                    )
+
+                val fileName = uri.lastPathSegment
+                    ?.substringAfterLast('/')
+                    ?.substringAfterLast(':')
+                    ?: "edited_document.txt"
+
+                withContext(Dispatchers.Main) {
+
+                    currentDocumentText = text
+                    currentDocumentName = fileName
+
+                    showTextEditor()
+                }
+
+            } catch (e: Exception) {
+
+                Log.e(TAG, "TXT read failed", e)
+
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Faylni o‘qishda xato: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    // =========================
+    // TXT TEXT EDITOR
+    // =========================
+
+    private fun showTextEditor() {
+
+        val editor = EditText(this).apply {
+
+            setText(currentDocumentText)
+
+            setTextColor(Color.WHITE)
+            setHintTextColor(0xFF87909D.toInt())
+
+            hint = "Fayl matni..."
+            textSize = 15f
+
+            inputType =
+                InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
+            minLines = 12
+            maxLines = 20
+
+            setPadding(24, 20, 24, 20)
+            setBackgroundColor(0xFF171C24.toInt())
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("TXT faylni tahrirlash")
+            .setView(editor)
+            .setPositiveButton("Saqlash", null)
+            .setNegativeButton("Yopish", null)
+            .create()
+
+        dialog.setOnShowListener {
+
+            dialog.window?.setBackgroundDrawableResource(
+                android.R.color.background_dark
+            )
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                ?.setTextColor(0xFF80A9FF.toInt())
+
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                ?.setTextColor(0xFFB5BFCC.toInt())
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                ?.setOnClickListener {
+
+                    currentDocumentText =
+                        editor.text.toString()
+
+                    saveTextFile.launch(currentDocumentName)
+
+                    dialog.dismiss()
+                }
+        }
+
+        dialog.show()
+    }
+
+    // =========================
+    // AI CHAT
+    // =========================
 
     private fun handleUserInput() {
 
@@ -430,7 +619,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Save all messages in phone storage
+    // =========================
+    // CHAT HISTORY
+    // =========================
+
     private fun saveMessages() {
 
         try {
@@ -460,7 +652,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Restore previously saved messages
     private fun restoreMessages() {
 
         try {
@@ -496,41 +687,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @Deprecated(
-        "This benchmark doesn't accurately indicate GUI performance expected by app developers"
-    )
-    private suspend fun runBenchmark(
-        modelName: String,
-        modelFile: File
-    ) = withContext(Dispatchers.Default) {
-
-        Log.i(TAG, "Starts benchmarking $modelName")
-
-        withContext(Dispatchers.Main) {
-            userInputEt.hint = "Running benchmark..."
-        }
-
-        engine.bench(
-            pp = BENCH_PROMPT_PROCESSING_TOKENS,
-            tg = BENCH_TOKEN_GENERATION_TOKENS,
-            pl = BENCH_SEQUENCE,
-            nr = BENCH_REPETITION
-        ).let { result ->
-
-            messages.add(
-                Message(
-                    UUID.randomUUID().toString(),
-                    result,
-                    false
-                )
-            )
-
-            withContext(Dispatchers.Main) {
-                messageAdapter.notifyDataSetChanged()
-                saveMessages()
-            }
-        }
-    }
+    // =========================
+    // MODEL DIRECTORY
+    // =========================
 
     private fun ensureModelsDirectory(): File {
 
@@ -565,43 +724,4 @@ class MainActivity : AppCompatActivity() {
         private val TAG = MainActivity::class.java.simpleName
 
         private const val DIRECTORY_MODELS = "models"
-        private const val FILE_EXTENSION_GGUF = ".gguf"
-
-        private const val PREFS_NAME = "ai_assistant_preferences"
-
-        private const val KEY_MODEL_PATH = "saved_model_path"
-        private const val KEY_MESSAGES = "saved_messages"
-
-        private const val BENCH_PROMPT_PROCESSING_TOKENS = 512
-        private const val BENCH_TOKEN_GENERATION_TOKENS = 128
-        private const val BENCH_SEQUENCE = 1
-        private const val BENCH_REPETITION = 3
-    }
-}
-
-fun GgufMetadata.filename() = when {
-
-    basic.name != null -> {
-
-        basic.name?.let { name ->
-
-            basic.sizeLabel?.let { size ->
-                "$name-$size"
-            } ?: name
-        }
-    }
-
-    architecture?.architecture != null -> {
-
-        architecture?.architecture?.let { arch ->
-
-            basic.uuid?.let { uuid ->
-                "$arch-$uuid"
-            } ?: "$arch-${System.currentTimeMillis()}"
-        }
-    }
-
-    else -> {
-        "model-${System.currentTimeMillis().toHexString()}"
-    }
-}
+        private const val FILE_EXTENSION_GGUF = ".
